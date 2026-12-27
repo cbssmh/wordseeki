@@ -138,6 +138,21 @@
     document.querySelector('main').inert = false;
   }
 
+  // Both sheets slide away before they close. A tap outside and Esc count as Cancel.
+  function dismiss(dialog, value) {
+    if (dialog.classList.contains('closing')) return;
+    dialog.classList.add('closing');
+    Promise.allSettled(dialog.getAnimations({ subtree: true }).map(a => a.finished)).then(() => {
+      dialog.classList.remove('closing');
+      dialog.close(value);
+    });
+  }
+  for (const dialog of document.querySelectorAll('dialog')) {
+    dialog.addEventListener('click', e => { if (!e.target.closest('.sheet')) dismiss(dialog, ''); });
+    dialog.addEventListener('cancel', e => { e.preventDefault(); dismiss(dialog, ''); });
+    dialog.querySelector('form').addEventListener('submit', e => { e.preventDefault(); dismiss(dialog, e.submitter.value); });
+  }
+
   const picker = $('picker');
   $('topic').onclick = $('again').onclick = () => { picker.returnValue = ''; picker.showModal(); };
   picker.addEventListener('close', () => { if (picker.returnValue) pick(picker.returnValue); });

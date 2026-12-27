@@ -51,6 +51,20 @@ try:
         # new puzzle asks first
         pg.locator('#new').tap(); assert pg.locator('#confirm p').inner_text() == 'Start a new Food puzzle?'
         pg.locator('#confirm .cancel').tap(); assert game() == snap
+        # a tap outside closes either sheet and changes nothing; so does Esc; the sheet slides out first
+        for button, sheet in (('#topic', '#picker'), ('#new', '#confirm')):
+            for leave in ('outside', 'esc'):
+                pg.locator(button).tap(); pg.wait_for_timeout(400)
+                if leave == 'outside': pg.touchscreen.tap(200, 100)
+                else: pg.keyboard.press('Escape')
+                assert pg.locator(sheet + '.closing').count() == 1, (sheet, leave)
+                pg.wait_for_selector(sheet, state='hidden'); assert game() == snap
+                assert pg.locator(sheet + '.closing').count() == 0
+            # a tap on the sheet itself, between the buttons, keeps it open
+            pg.locator(button).tap(); pg.wait_for_timeout(400)
+            box = pg.locator(sheet + ' .sheet').bounding_box(); pg.touchscreen.tap(box['x'] + box['width'] / 2, box['y'] + 6); pg.wait_for_timeout(400)
+            assert pg.locator(sheet).is_visible()
+            pg.touchscreen.tap(200, 100); pg.wait_for_selector(sheet, state='hidden')
         # offline
         pg.evaluate('navigator.serviceWorker.ready.then(() => 1)'); pg.wait_for_timeout(1500)
         ctx.set_offline(True); srv.terminate(); srv.wait(); pg.reload(); pg.wait_for_selector('#words li'); assert game() == snap; ctx.set_offline(False)
