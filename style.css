@@ -1,0 +1,73 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  color-scheme: light; background: var(--bg); /* the colour the status bar should follow */
+  --bg:#d3f0e8; --ink: #0a7268; --text: #3d1f2b; --line: #55998d;
+  --peer: #e4f5f0; --same: #bfe8dd; --lift: #8a3a552b; --edge: #b9e2d8;
+}
+[hidden] { display: none !important; }
+body {
+  font-family: ui-rounded, 'SF Pro Rounded', -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+/* One screen, no scrolling: the board takes whatever height the rest leaves. */
+main {
+  width: min(100%, 480px); margin: 0 auto; padding: 8px 12px 10px; display: flex; flex-direction: column;
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 520px;
+}
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), background-color .2s, color .2s; }
+button:not(.cell):active { transform: scale(.93); transition-duration: .05s; }
+
+header { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: start; flex: none; }
+.pill {
+  min-width: 108px; min-height: 46px; padding: 0 14px; border-radius: 99px; display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 800; background: #ffffffa6;
+}
+/* Kiki's paws hang a little over the top edge of the board, which sits right below the header. */
+#peek { position: relative; z-index: 2; min-width: 0; height: clamp(62px, calc(100dvh - 630px), 132px); container-type: size; display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
+#kiki { position: relative; flex: none; width: min(100cqw, 100cqh * 480 / 542); aspect-ratio: 480 / 542; transform: translateY(4.1%); }
+#kiki img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The two other pictures hold only the eyes; app.js shows them in turn to blink. */
+#kiki .half, #kiki .shut { opacity: 0; }
+#kiki[data-eyes="half"] .half, #kiki[data-eyes="shut"] .half, #kiki[data-eyes="shut"] .shut { opacity: 1; }
+
+#stage { flex: 1; min-height: 0; container-type: size; display: flex; justify-content: center; align-items: flex-start; }
+/* 10 columns by 12 rows, inside a 7px pink rim. */
+#frame { position: relative; width: min(100cqw, (100cqh - 6px - 14px) * 10 / 12 + 14px); padding: 7px; border-radius: 24px; background: #ee8fae; box-shadow: inset 0 2px 0 #ffffff66, 0 6px 0 #c9628a, 0 16px 24px #8a3a5533; }
+#frame::after { content: ''; position: absolute; left: 50%; top: 1px; width: 104px; height: 11px; margin-left: -52px; border-radius: 50%; background: radial-gradient(closest-side, #00000066, transparent); z-index: 1; pointer-events: none; }
+#board { position: relative; aspect-ratio: 10 / 12; border-radius: 14px; background: #fff; container-type: inline-size; touch-action: none; cursor: pointer; -webkit-touch-callout: none; }
+#marks, #letters { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#marks line { stroke-width: .76; stroke-linecap: round; }
+#letters { display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(12, 1fr); }
+#letters span { display: flex; align-items: center; justify-content: center; font-size: 5.6cqw; font-weight: 800; }
+#words { flex: none; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 0; padding: 8px 4px; border-radius: 24px; background: #ffffffa6; text-align: center; }
+#words li { line-height: 24px; font-size: 14px; font-weight: 800; color: var(--ink); }
+#words li.found { color: #6b5560; text-decoration: line-through; }
+
+#win {
+  position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden;
+  padding: calc(env(safe-area-inset-top) + 24px) 28px calc(env(safe-area-inset-bottom) + 24px);
+  background: radial-gradient(circle at 50% 46%, #fff 0, #ffffffb0 28%, transparent 62%), var(--bg);
+  animation: appear .35s ease-out both;
+}
+@keyframes appear { from { opacity: 0; } }
+#win h1 { font-size: clamp(36px, 12vw, 48px); font-weight: 900; letter-spacing: -1.5px; position: relative; }
+#win p { color: var(--ink); font-weight: 700; position: relative; }
+.hero { flex: 1; min-height: 0; width: 100%; object-fit: contain; margin: 18px 0; filter: drop-shadow(0 14px 16px #0003); }
+#again { flex: none; align-self: stretch; max-width: 420px; width: 100%; margin: 0 auto; min-height: 58px; border-radius: 99px; font-size: 18px; font-weight: 800; color: #fff; background: linear-gradient(#0f7d71, var(--ink)); box-shadow: inset 0 1px 0 #ffffff66, 0 5px 0 #075249, 0 12px 24px var(--lift); position: relative; }
+#confetti { position: absolute; inset: 0; pointer-events: none; }
+#confetti i { position: absolute; width: 9px; height: 14px; border-radius: 2px; transform: rotate(var(--turn)); animation: fall .7s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes fall { from { opacity: 0; transform: translateY(-60px) rotate(0deg); } }
+
+/* iOS 26 takes the status bar colour from fixed elements, so the full-screen dialog has no colour of its own:
+   the dim is a child layer with an empty backdrop-filter, and ::backdrop stays clear. */
+dialog { position: fixed; inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; overflow: hidden; background: transparent; color: var(--text); }
+dialog[open] { display: flex; justify-content: center; align-items: flex-end; }
+dialog::backdrop { background: transparent; }
+.sheet-dim { position: absolute; inset: 0; background: #3d1f2b59; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
+.sheet { position: relative; width: min(100%, 480px); border-radius: 26px 26px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: #fff; animation: up .28s cubic-bezier(.2, .9, .3, 1.1); }
+@keyframes up { from { transform: translateY(100%); } }
+dialog button { display: block; width: 100%; min-height: 52px; margin-bottom: 8px; border-radius: 16px; font-size: 17px; font-weight: 700; background: linear-gradient(#fff, #eefaf6); color: var(--ink); box-shadow: inset 0 1px 0 #fff, 0 4px 0 var(--edge), 0 6px 12px var(--lift); margin-bottom: 12px; }
+dialog p { text-align: center; font-weight: 800; margin-bottom: 14px; }
+dialog #cancel, dialog .cancel { background: none; box-shadow: none; color: var(--text); margin-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }

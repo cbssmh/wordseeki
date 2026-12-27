@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Seeki</title>
+<meta name="theme-color" content="#d3f0e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Word Seeki">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <button id="topic" class="pill"></button>
+    <div id="peek" aria-hidden="true">
+      <div id="kiki">
+        <img src="peek.webp" alt=""><img class="half" src="peek-half.webp" alt=""><img class="shut" src="peek-shut.webp" alt="">
+      </div>
+    </div>
+    <button id="new" class="pill">New puzzle</button>
+  </header>
+  <div id="stage">
+    <div id="frame">
+      <div id="board" role="img" aria-label="Letter grid">
+        <svg id="marks" viewBox="0 0 10 12" aria-hidden="true"></svg>
+        <div id="letters"></div>
+      </div>
+    </div>
+  </div>
+  <ul id="words" aria-label="Words to find" aria-live="polite"></ul>
+</main>
+<section id="win" aria-label="Puzzle solved" hidden>
+  <div id="confetti" aria-hidden="true"></div>
+  <h1>purrfect!</h1>
+  <p id="solvedtopic"></p>
+  <img class="hero" src="cat-grad.webp" alt="">
+  <button id="again">New puzzle</button>
+</section>
+<dialog id="picker">
+  <div class="sheet-dim"></div>
+  <form method="dialog" class="sheet">
+    <button value="food">Food &amp; desserts</button>
+    <button value="animals">Animals &amp; cats</button>
+    <button value="" id="cancel">Cancel</button>
+  </form>
+</dialog>
+<dialog id="confirm">
+  <div class="sheet-dim"></div>
+  <form method="dialog" class="sheet">
+    <p></p>
+    <button value="yes">New puzzle</button>
+    <button value="" class="cancel">Cancel</button>
+  </form>
+</dialog>
+<script src="words.js"></script>
+<script src="puzzle.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

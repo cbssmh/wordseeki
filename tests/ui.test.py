@@ -1,0 +1,80 @@
+import os, subprocess, sys, tempfile, time
+from playwright.sync_api import sync_playwright
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHOTS = os.environ.get('SHOTS') or tempfile.mkdtemp()
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8765', '-d', ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1)
+FIND = """w => { const g = game().grid; for (let r=0;r<12;r++) for (let c=0;c<10;c++) for (const [a,b] of Puzzle.DIRS)
+  if ([...w].every((ch,i) => (g[r+a*i]||'')[c+b*i] === ch)) return [r, c, r+a*(w.length-1), c+b*(w.length-1)] }"""
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        ctx = b.new_context(viewport={'width': 393, 'height': 759}, has_touch=True, is_mobile=True, device_scale_factor=2)
+        pg = ctx.new_page(); errors = []
+        pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errors.append(m.text))
+        pg.goto('http://localhost:8765/'); pg.wait_for_selector('#words li')
+        pg.add_init_script("window.game = () => { const s = JSON.parse(localStorage.getItem('wordseeki-v1')); return s.games[s.current] }")
+        pg.reload(); pg.wait_for_selector('#words li')
+        game = lambda: pg.evaluate('game()')
+        cdp = ctx.new_cdp_session(pg)
+        def xy(r, c, off=0):
+            box = pg.locator('#board').bounding_box(); s = box['width'] / 10
+            return {'x': box['x'] + (c + .5) * s + off, 'y': box['y'] + (r + .5) * s + off}
+        def touch(kind, pts=()):
+            cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': list(pts)})
+        def swipe(r, c, r2, c2, off=0, end='touchEnd'):
+            a, z = xy(r, c), xy(r2, c2, off)
+            touch('touchStart', [a])
+            for i in range(1, 9):
+                touch('touchMove', [{k: a[k] + (z[k] - a[k]) * i / 8 for k in a}])
+            touch(end); pg.wait_for_timeout(60)
+        first = game(); assert first['topic'] == 'food' and not first['found']
+        words = first['words']
+        # a single tap and a cancelled touch select nothing
+        r, c, r2, c2 = pg.evaluate(FIND, words[0])
+        swipe(r, c, r, c); swipe(r, c, r2, c2, end='touchCancel'); assert not game()['found']
+        # a swipe that ends a little off the letter still counts; backwards counts too
+        swipe(r, c, r2, c2, off=9); assert len(game()['found']) == 1
+        swipe(r, c, r2, c2); assert len(game()['found']) == 1
+        r, c, r2, c2 = pg.evaluate(FIND, words[1]); swipe(r2, c2, r, c); assert len(game()['found']) == 2
+        assert pg.locator('#words li.found').count() == 2 and pg.locator('#marks line').count() == 2
+        pg.screenshot(path=SHOTS + '/play.png')
+        # resume; each topic keeps its own puzzle
+        snap = game(); pg.reload(); pg.wait_for_selector('#words li'); assert game() == snap
+        def topic(name):
+            pg.locator('#topic').tap(); pg.locator('#picker').get_by_text(name, exact=True).tap(); pg.wait_for_timeout(350)
+        topic('Animals & cats'); other = game(); assert other['topic'] == 'animals'
+        topic('Food & desserts'); assert game() == snap
+        topic('Animals & cats'); assert game() == other
+        topic('Food & desserts')
+        pg.locator('#topic').tap(); pg.wait_for_timeout(350); pg.screenshot(path=SHOTS + '/picker.png'); pg.locator('#cancel').tap()
+        # new puzzle asks first
+        pg.locator('#new').tap(); assert pg.locator('#confirm p').inner_text() == 'Start a new Food puzzle?'
+        pg.locator('#confirm .cancel').tap(); assert game() == snap
+        # offline
+        pg.evaluate('navigator.serviceWorker.ready.then(() => 1)'); pg.wait_for_timeout(1500)
+        ctx.set_offline(True); srv.terminate(); srv.wait(); pg.reload(); pg.wait_for_selector('#words li'); assert game() == snap; ctx.set_offline(False)
+        print('offline ok')
+        for w in words[2:]:
+            swipe(*pg.evaluate(FIND, w))
+        assert len(game()['found']) == 12, game()['found']
+        pg.wait_for_selector('#win', state='visible'); assert pg.locator('#solvedtopic').inner_text() == 'Food solved'
+        pg.wait_for_timeout(1200); pg.screenshot(path=SHOTS + '/win.png')
+        pg.reload(); pg.wait_for_selector('#win', state='visible')
+        pg.locator('#again').tap(); pg.locator('#picker').get_by_text('Food & desserts').tap(); pg.wait_for_timeout(350)
+        assert not game()['found'] and pg.locator('#win').is_hidden()
+        # broken saved data starts a new game instead of a blank screen
+        pg.evaluate("localStorage.setItem('wordseeki-v1', '{\"current\":\"food\",\"games\":{\"food\":{}}}')")
+        pg.reload(); pg.wait_for_selector('#words li'); assert pg.locator('#words li').count() == 12
+        for w, h in ((320, 568), (375, 647), (393, 659), (393, 759), (430, 850), (1280, 800)):
+            pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(400)
+            pg.screenshot(path=f'{SHOTS}/w{w}x{h}.png')
+            m = pg.evaluate('''() => { const q = s => document.querySelector(s).getBoundingClientRect(); return {
+                sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, cell: q('#board').width / 10,
+                bottom: q('#words').bottom, gap: q('#words').top - q('#frame').bottom } }''')
+            print((w, h), {k: round(v, 1) for k, v in m.items()})
+            assert m['sw'] <= w and m['sh'] <= h and m['bottom'] <= h and m['gap'] >= 0, m
+        assert not errors, errors
+        print('UI OK', SHOTS)
+finally:
+    srv.terminate()
