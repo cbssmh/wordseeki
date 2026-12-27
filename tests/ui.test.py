@@ -51,6 +51,13 @@ try:
         # new puzzle asks first
         pg.locator('#new').tap(); assert pg.locator('#confirm p').inner_text() == 'Start a new Food puzzle?'
         pg.locator('#confirm .cancel').tap(); assert game() == snap
+        # opening a sheet must not scroll the dialog (it looked like a jump upwards on iPhone)
+        for button, sheet in (('#topic', '#picker'), ('#new', '#confirm')):
+            assert pg.evaluate(f"() => {{ document.querySelector('{button}').click(); return document.querySelector('{sheet}').scrollTop }}") == 0, sheet
+            pg.wait_for_timeout(400); pg.keyboard.press('Escape'); pg.wait_for_selector(sheet, state='hidden')
+        # zoom is turned off, and the board still takes the drag itself
+        assert pg.evaluate("[getComputedStyle(document.documentElement).touchAction, getComputedStyle(document.querySelector('#board')).touchAction]") == ['pan-x pan-y', 'none']
+        assert pg.evaluate("!document.dispatchEvent(new Event('gesturestart', {cancelable: true}))")
         # a tap outside closes either sheet and changes nothing; so does Esc; the sheet slides out first
         for button, sheet in (('#topic', '#picker'), ('#new', '#confirm')):
             for leave in ('outside', 'esc'):

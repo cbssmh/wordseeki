@@ -153,6 +153,9 @@
     dialog.querySelector('form').addEventListener('submit', e => { e.preventDefault(); dismiss(dialog, e.submitter.value); });
   }
 
+  // iOS can ignore the viewport setting, so its pinch gesture is stopped here too.
+  document.addEventListener('gesturestart', e => e.preventDefault());
+
   const picker = $('picker');
   $('topic').onclick = $('again').onclick = () => { picker.returnValue = ''; picker.showModal(); };
   picker.addEventListener('close', () => { if (picker.returnValue) pick(picker.returnValue); });

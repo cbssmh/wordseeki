@@ -61,7 +61,9 @@ header { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-it
 
 /* iOS 26 takes the status bar colour from fixed elements, so the full-screen dialog has no colour of its own:
    the dim is a child layer with an empty backdrop-filter, and ::backdrop stays clear. */
-dialog { position: fixed; inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; overflow: hidden; background: transparent; color: var(--text); }
+dialog { position: fixed; inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; overflow: clip; background: transparent; color: var(--text); }
+/* No zooming: scrolling gestures only. The board keeps its own touch-action: none. */
+html { touch-action: pan-x pan-y; }
 dialog[open] { display: flex; justify-content: center; align-items: flex-end; }
 dialog::backdrop { background: transparent; }
 .sheet-dim { position: absolute; inset: 0; background: #3d1f2b59; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
