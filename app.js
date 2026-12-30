@@ -42,6 +42,70 @@
     render();
   }
 
+  // Cat pictures for each topic, collected one ninth per solved puzzle of that topic. Add new ones at the end.
+  const PICTURES = {
+    food: ['cat-chef.webp', 'cat-cream.webp'],
+    animals: ['cat-butterfly.webp', 'cat-chick.webp'],
+  };
+  const ORDER = [4, 0, 8, 2, 6, 1, 5, 7, 3]; // which tile opens next
+  const CATS_KEY = 'wordseeki-cats';
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem(CATS_KEY)); } catch (e) {}
+  const pieces = {};
+  for (const topic in PICTURES)
+    pieces[topic] = Math.max(0, Math.min(Math.floor(Number(stored && stored[topic]) || 0), PICTURES[topic].length * 9));
+  function award() {
+    const { topic } = game;
+    if (pieces[topic] >= PICTURES[topic].length * 9) return;
+    game.piece = ++pieces[topic];
+    try { localStorage.setItem(CATS_KEY, JSON.stringify(pieces)); } catch (e) {}
+    save();
+  }
+  const shownOf = (topic, n) => Math.max(0, Math.min(9, pieces[topic] - n * 9));
+  function collage(src, shown, caption, fresh) {
+    const picture = document.createElement('span'); // a span, so that it may also sit inside a button
+    picture.className = 'collage';
+    picture.setAttribute('role', 'img');
+    picture.setAttribute('aria-label', `cat picture, ${shown} of 9 pieces`);
+    for (let i = 0; i < 9; i++) {
+      const tile = document.createElement('i');
+      const turn = ORDER.indexOf(i);
+      if (turn < shown) {
+        const part = document.createElement('b');
+        part.style.cssText = `left:${-(i % 3) * 100}%;top:${-Math.floor(i / 3) * 100}%;background-image:url(${src})`;
+        tile.append(part);
+        if (turn === fresh) tile.className = 'fresh';
+      }
+      picture.append(tile);
+    }
+    const box = document.createElement('figure');
+    box.append(picture);
+    if (caption) {
+      const text = document.createElement('figcaption');
+      text.textContent = caption;
+      box.append(text);
+    }
+    return box;
+  }
+  // The card in the topic popup shows the picture being collected for the topic on screen.
+  function fillCard() {
+    const { topic } = game;
+    const n = Math.min(PICTURES[topic].length - 1, Math.floor(pieces[topic] / 9)), shown = shownOf(topic, n);
+    const title = document.createElement('span'), count = document.createElement('small');
+    title.textContent = 'My cats';
+    count.textContent = `${TOPICS[topic].short} ${shown} / 9`;
+    title.append(count);
+    $('catscard').replaceChildren(collage(PICTURES[topic][n], shown).firstChild, title);
+    $('catscard').setAttribute('aria-label', `My cats, ${TOPICS[topic].short}, ${shown} of 9 pieces`);
+  }
+  function showAlbum() {
+    $('cats').replaceChildren(...Object.entries(PICTURES).flatMap(([topic, list]) => list.map((src, n) => {
+      const shown = shownOf(topic, n);
+      return collage(src, shown, TOPICS[topic].short + (shown < 9 ? ` · ${shown} / 9` : ''));
+    })));
+    $('album').showModal();
+  }
+
   // Looks for a word between two cells, read in either direction.
   function select(from, to) {
     const dr = Math.sign(to[0] - from[0]), dc = Math.sign(to[1] - from[1]);
@@ -53,7 +117,7 @@
     if (!word) return;
     game.found.push([word, ...from, ...to]);
     save();
-    if (solved()) winTimer = setTimeout(showWin, 900);
+    if (solved()) { award(); winTimer = setTimeout(showWin, 900); }
   }
 
   const board = $('board');
@@ -127,7 +191,16 @@
   let winTimer = 0;
   function showWin() {
     $('solvedtopic').textContent = TOPICS[game.topic].short + ' solved';
-    document.querySelector('.hero').src = heroes[Math.floor(Math.random() * heroes.length)];
+    // The puzzle that filled a piece shows its picture; once the topic's pictures are complete, the big cat is back.
+    const hero = document.querySelector('.hero'), prize = $('prize');
+    const piece = game.piece, list = PICTURES[game.topic];
+    const collecting = piece > 0 && piece <= list.length * 9;
+    prize.hidden = !collecting;
+    hero.hidden = collecting;
+    if (collecting) {
+      const fresh = (piece - 1) % 9;
+      prize.replaceChildren(collage(list[Math.floor((piece - 1) / 9)], fresh + 1, `${fresh + 1} / 9`, fresh));
+    } else hero.src = heroes[Math.floor(Math.random() * heroes.length)];
     $('win').hidden = false;
     document.querySelector('main').inert = true;
     $('again').focus({ preventScroll: true });
@@ -157,8 +230,12 @@
   document.addEventListener('gesturestart', e => e.preventDefault());
 
   const picker = $('picker');
-  $('topic').onclick = $('again').onclick = () => { picker.returnValue = ''; picker.showModal(); };
-  picker.addEventListener('close', () => { if (picker.returnValue) pick(picker.returnValue); });
+  $('topic').onclick = $('again').onclick = () => { picker.returnValue = ''; fillCard(); picker.showModal(); };
+  picker.addEventListener('close', () => {
+    const value = picker.returnValue;
+    if (value === 'cats') showAlbum();
+    else if (value) pick(value);
+  });
   const confirmNew = $('confirm');
   $('new').onclick = () => {
     confirmNew.querySelector('p').textContent = `Start a new ${TOPICS[game.topic].short} puzzle?`;
@@ -171,7 +248,7 @@
     const piece = document.createElement('i');
     const angle = k / 46 * 2 * Math.PI, far = 26 + (k * 47) % 28;
     piece.style.cssText = `left:${50 + Math.cos(angle) * far}%;top:${44 + Math.sin(angle) * far}%;` +
-      `background:${['#0a7268', '#d94a78', '#e8a0b4', '#7fc8b4', '#f2c14e'][k % 5]};--turn:${k * 37}deg;animation-delay:${(k % 9) * 0.04}s`;
+      `background:${['#0a7268', '#d94a78', '#e8a0b4', '#7fc8b4', '#f2c14e'][k % 5]};--turn:${k * 37}deg;animation-delay:${0.75 + (k % 3) * 0.07}s`;
     $('confetti').appendChild(piece);
   }
 

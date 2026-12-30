@@ -81,9 +81,41 @@ try:
         assert len(game()['found']) == 12, game()['found']
         pg.wait_for_selector('#win', state='visible'); assert pg.locator('#solvedtopic').inner_text() == 'Food solved'
         pg.wait_for_timeout(1200); pg.screenshot(path=SHOTS + '/win.png')
-        pg.reload(); pg.wait_for_selector('#win', state='visible')
+        cats = lambda: pg.evaluate("JSON.parse(localStorage.getItem('wordseeki-cats'))")
+        assert cats() == {'food': 1, 'animals': 0}
+        assert pg.locator('#prize .collage b').count() == 1 and pg.locator('#prize .fresh').count() == 1 and pg.locator('.hero').is_hidden()
+        # reopening the finished screen gives no second piece
+        pg.reload(); pg.wait_for_selector('#win', state='visible'); assert cats() == {'food': 1, 'animals': 0}
+        pg.locator('#again').tap(); pg.wait_for_timeout(400); pg.screenshot(path=SHOTS + '/picker-card.png')
+        assert 'Food 1 / 9' in pg.locator('#catscard').inner_text()
+        pg.locator('#catscard').tap(); pg.wait_for_selector('#album', state='visible'); pg.wait_for_timeout(500)
+        assert pg.evaluate("document.querySelector('#album').scrollTop") == 0
+        assert pg.locator('#cats figcaption').all_inner_texts() == ['Food · 1 / 9', 'Food · 0 / 9', 'Animals · 0 / 9', 'Animals · 0 / 9']
+        pg.screenshot(path=SHOTS + '/album.png')
+        pg.locator('#album .cancel').tap(); pg.wait_for_selector('#album', state='hidden'); assert pg.locator('#win').is_visible()
         pg.locator('#again').tap(); pg.locator('#picker').get_by_text('Food & desserts').tap(); pg.wait_for_timeout(350)
         assert not game()['found'] and pg.locator('#win').is_hidden()
+        # each topic fills its own pictures; the 10th piece starts the second one; a full topic gets the big cat back
+        def solve(topic, have):
+            pg.evaluate(f"localStorage.setItem('wordseeki-cats', JSON.stringify({{food: 0, animals: 0, {topic}: {have}}})); localStorage.removeItem('wordseeki-v1')")
+            pg.reload(); pg.wait_for_selector('#words li')
+            if topic == 'animals':
+                pg.locator('#topic').tap(); pg.locator('#picker').get_by_text('Animals & cats').tap(); pg.wait_for_timeout(350)
+            for w in game()['words']:
+                swipe(*pg.evaluate(FIND, w))
+            pg.wait_for_selector('#win', state='visible'); pg.wait_for_timeout(2200)
+        solve('animals', 9); assert cats() == {'food': 0, 'animals': 10} and pg.locator('#prize .collage b').count() == 1
+        assert 'cat-chick' in pg.locator('#prize b').get_attribute('style')
+        solve('food', 8); assert cats()['food'] == 9 and pg.locator('#prize .collage b').count() == 9
+        pg.screenshot(path=SHOTS + '/win-full.png')
+        solve('food', 18); assert cats()['food'] == 18 and pg.locator('.hero').is_visible() and pg.locator('#prize').is_hidden()
+        pg.evaluate("localStorage.setItem('wordseeki-cats', JSON.stringify({food: 18, animals: 13}))")
+        pg.locator('#again').tap(); pg.wait_for_timeout(350); pg.locator('#catscard').tap(); pg.wait_for_timeout(400)
+        pg.reload(); pg.wait_for_selector('#win', state='visible')
+        pg.locator('#again').tap(); pg.wait_for_timeout(350); pg.locator('#catscard').tap(); pg.wait_for_timeout(500)
+        pg.screenshot(path=SHOTS + '/album-many.png')
+        pg.locator('#album .cancel').tap(); pg.wait_for_selector('#album', state='hidden')
+        pg.evaluate("localStorage.setItem('wordseeki-cats', 'oops')"); pg.reload(); pg.wait_for_selector('#win', state='visible')
         # broken saved data starts a new game instead of a blank screen
         pg.evaluate("localStorage.setItem('wordseeki-v1', '{\"current\":\"food\",\"games\":{\"food\":{}}}')")
         pg.reload(); pg.wait_for_selector('#words li'); assert pg.locator('#words li').count() == 12

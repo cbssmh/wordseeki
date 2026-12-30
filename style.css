@@ -56,8 +56,13 @@ header { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-it
 .hero { flex: 1; min-height: 0; width: 100%; object-fit: contain; margin: 18px 0; filter: drop-shadow(0 14px 16px #0003); }
 #again { flex: none; align-self: stretch; max-width: 420px; width: 100%; margin: 0 auto; min-height: 58px; border-radius: 99px; font-size: 18px; font-weight: 800; color: #fff; background: linear-gradient(#0f7d71, var(--ink)); box-shadow: inset 0 1px 0 #ffffff66, 0 5px 0 #075249, 0 12px 24px var(--lift); position: relative; }
 #confetti { position: absolute; inset: 0; pointer-events: none; }
-#confetti i { position: absolute; width: 9px; height: 14px; border-radius: 2px; transform: rotate(var(--turn)); animation: fall .7s cubic-bezier(.2, .8, .3, 1) both; }
-@keyframes fall { from { opacity: 0; transform: translateY(-60px) rotate(0deg); } }
+/* A short burst once the new piece has landed. It ends invisible, so it never covers the picture. */
+#confetti i { position: absolute; width: 9px; height: 14px; border-radius: 2px; opacity: 0; animation: fall 1.1s cubic-bezier(.2, .7, .4, 1) both; }
+@keyframes fall {
+  0% { opacity: 0; transform: translateY(-50px) rotate(0deg); }
+  20%, 60% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(46px) rotate(var(--turn)); }
+}
 
 /* iOS 26 takes the status bar colour from fixed elements, so the full-screen dialog has no colour of its own:
    the dim is a child layer with an empty backdrop-filter, and ::backdrop stays clear. */
@@ -79,3 +84,24 @@ dialog button { display: block; width: 100%; min-height: 52px; margin-bottom: 8p
 dialog p { text-align: center; font-weight: 800; margin-bottom: 14px; }
 dialog #cancel, dialog .cancel { background: none; box-shadow: none; color: var(--text); margin-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }
+
+/* Cat pictures, shown in nine pieces one per solved puzzle. */
+figure { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.collage { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 5px; padding: 8px; aspect-ratio: 1; background: #fff; border-radius: 22px; box-shadow: 0 8px 18px #0a726830; }
+.collage i { position: relative; overflow: hidden; border-radius: 12px; background: var(--same); }
+.collage b { position: absolute; width: 300%; height: 300%; background: var(--bg) center / cover no-repeat; }
+.collage .fresh { animation: piece .55s .35s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes piece { from { transform: scale(.3); opacity: 0; } }
+figcaption { font-weight: 800; color: var(--ink); }
+#prize { flex: 1; min-height: 0; width: 100%; container-type: size; display: flex; justify-content: center; align-items: center; margin: 14px 0; position: relative; }
+#prize .collage { width: min(100cqw, 100cqh - 70px, 330px); }
+#cats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; max-height: 55dvh; overflow-y: auto; padding: 4px 4px 14px; align-content: start; }
+#cats figure { justify-content: flex-start; font-size: 13px; }
+#cats .collage { width: 100%; gap: 3px; padding: 5px; border-radius: 14px; }
+#cats .collage i { border-radius: 7px; }
+/* The collection is not a topic, so it does not look like one. */
+.sheet #catscard { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; margin-top: 10px; padding: 10px 16px; border-radius: 20px; text-align: left; color: var(--text); background: var(--bg); box-shadow: none; }
+#catscard .collage { flex: none; width: 52px; gap: 2px; padding: 3px; border-radius: 11px; box-shadow: none; }
+#catscard .collage i { border-radius: 4px; }
+#catscard small { display: block; font-weight: 700; opacity: .6; }
+#catscard::after { content: '›'; margin-left: auto; font-size: 26px; opacity: .5; }

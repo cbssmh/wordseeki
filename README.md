@@ -6,6 +6,10 @@ An ad-free word search that works offline: open, swipe, leave. No account, timer
 
 10 × 12 letters, 12 words, all 8 directions. Words are picked at random from a topic pool (food 54, animals 56). Each word appears exactly once, and random filler is checked against a short list of offensive words.
 
+## My cats
+
+Each solved puzzle opens one of the nine pieces of a cat picture for its topic. There are two pictures per topic; open "My cats" in the topic popup to see them.
+
 ## Code
 
 Plain HTML, CSS and JavaScript with no dependencies or build step.

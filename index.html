@@ -37,6 +37,7 @@
   <h1>purrfect!</h1>
   <p id="solvedtopic"></p>
   <img class="hero" src="cat-grad.webp" alt="">
+  <div id="prize"></div>
   <button id="again">New puzzle</button>
 </section>
 <dialog id="picker">
@@ -44,6 +45,7 @@
   <form method="dialog" class="sheet">
     <button value="food">Food &amp; desserts</button>
     <button value="animals">Animals &amp; cats</button>
+    <button value="cats" id="catscard"></button>
     <button value="" id="cancel">Cancel</button>
   </form>
 </dialog>
@@ -53,6 +55,13 @@
     <p></p>
     <button value="yes">New puzzle</button>
     <button value="" class="cancel">Cancel</button>
+  </form>
+</dialog>
+<dialog id="album">
+  <div class="sheet-dim"></div>
+  <form method="dialog" class="sheet">
+    <div id="cats"></div>
+    <button value="" class="cancel">Close</button>
   </form>
 </dialog>
 <script src="words.js"></script>
