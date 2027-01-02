@@ -2,6 +2,15 @@
 
 An ad-free word search that works offline: open, swipe, leave. No account, timer, ranking or hints. Each topic keeps its own unfinished puzzle.
 
+**Play:** https://cbssmh.github.io/wordseeki/<br>
+On iPhone: Safari → Share → Add to Home Screen (keep "Open as Web App" on).
+
+<p>
+  <img src="screenshots/play.png" width="30%" alt="A puzzle in progress with found words marked">
+  <img src="screenshots/complete.png" width="30%" alt="A finished puzzle that completes a cat picture">
+  <img src="screenshots/my-cats.png" width="30%" alt="The My cats collection">
+</p>
+
 ## Puzzles
 
 10 × 12 letters, 12 words, all 8 directions. Words are picked at random from a topic pool (food 54, animals 56). Each word appears exactly once, and random filler is checked against a short list of offensive words.
@@ -13,9 +22,6 @@ Each solved puzzle opens one of the nine pieces of a cat picture for its topic. 
 ## Code
 
 Plain HTML, CSS and JavaScript with no dependencies or build step.
-
-**Play:** https://cbssmh.github.io/wordseeki/
-On iPhone: Safari → Share → Add to Home Screen (keep "Open as Web App" on).
 
 - `words.js` — topic word pools
 - `puzzle.js` — generator
